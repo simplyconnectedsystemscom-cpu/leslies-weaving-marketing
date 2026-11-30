@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { Client } from "pg";
-import { CITIES } from "@/data/locations";
+import { getCoreCities } from "@/data/locations";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600; // Cache/revalidate every hour
@@ -13,16 +12,16 @@ export async function GET() {
   });
   await client.connect();
   const countRes = await client.query(
-    "SELECT COUNT(*) as count FROM page_indexing WHERE is_active = 1 AND slug_category IN ('location', 'fabric')"
+    "SELECT COUNT(*) as count FROM page_indexing WHERE is_active = 1 AND slug_category = 'fabric'"
   );
   await client.end();
 
   const dbCount = parseInt(countRes.rows[0].count, 10);
-  const staticCount = 5 + CITIES.length;
+  const staticCount = 5 + getCoreCities().length;
   const totalCount = staticCount + dbCount;
 
-  const numChunks = Math.ceil(totalCount / CHUNK_SIZE);
-  
+  const numChunks = Math.max(1, Math.ceil(totalCount / CHUNK_SIZE));
+
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   xml += `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
   for (let i = 0; i < numChunks; i++) {

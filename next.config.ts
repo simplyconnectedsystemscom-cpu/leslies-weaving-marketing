@@ -11,9 +11,14 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Redirect exact /fabric/national to /locations
+      // Redirect decommissioned /fabric/national routes to /locations in a single hop
       {
         source: "/fabric/national",
+        destination: "/locations",
+        permanent: true,
+      },
+      {
+        source: "/fabric/national/:path*",
         destination: "/locations",
         permanent: true,
       },

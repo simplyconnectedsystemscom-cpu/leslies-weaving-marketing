@@ -2,7 +2,17 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Image from "next/image";
-import { CITIES, KEYWORDS, getLocationPageBySlug } from "@/data/locations";
+import {
+  CITIES,
+  KEYWORDS,
+  getCoreCities,
+  getCoreKeywords,
+  getLocationPageBySlug,
+  isCoreCity,
+  isCorePage,
+  resolveCanonicalKeywordSlug,
+  toSlug,
+} from "@/data/locations";
 import ConsultationForm from "./ConsultationForm";
 import seoOptimizations from "../../../../../seo_operations/seo-optimizations.json";
 
@@ -43,18 +53,14 @@ function SemanticParagraphs({ paragraphs }: { paragraphs: string[] }) {
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  // Generate first 300 combinations statically
-  const params = [];
-  let count = 0;
-  for (const cityDef of CITIES) {
-    const citySlug = cityDef.city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    for (const kw of KEYWORDS) {
+  const params: Array<{ city: string; keyword: string }> = [];
+  for (const cityDef of getCoreCities()) {
+    const citySlug = toSlug(cityDef.city);
+    for (const kw of getCoreKeywords()) {
       params.push({
         city: citySlug,
         keyword: kw.slug,
       });
-      count++;
-      if (count === 300) return params;
     }
   }
   return params;
@@ -86,16 +92,20 @@ export async function generateMetadata({
   params: Promise<{ city: string; keyword: string }>;
 }): Promise<Metadata> {
   const { city, keyword } = await params;
+
+  // Phase 1 SEO consolidation: single-hop 301 for non-core cities or synonym keywords
+  if (!isCoreCity(city)) {
+    permanentRedirect("/locations");
+  }
+  if (!isCorePage(city, keyword)) {
+    permanentRedirect(`/fabric/${city}/${resolveCanonicalKeywordSlug(keyword)}`);
+  }
+
   const fullSlug = `${city}-${keyword}`;
   const pageData = getLocationPageBySlug(fullSlug);
 
   if (!pageData) {
-    const kw = KEYWORDS.find(k => k.slug === keyword);
-    if (kw) {
-      permanentRedirect(`/fabric/national/interior/${keyword}`);
-    } else {
-      permanentRedirect("/locations");
-    }
+    permanentRedirect("/locations");
   }
 
   const path = `/fabric/${city}/${keyword}`;
@@ -155,16 +165,20 @@ export default async function FabricLandingPage({
   params: Promise<{ city: string; keyword: string }>;
 }) {
   const { city, keyword } = await params;
+
+  // Phase 1 SEO consolidation: single-hop 301 for non-core cities or synonym keywords
+  if (!isCoreCity(city)) {
+    permanentRedirect("/locations");
+  }
+  if (!isCorePage(city, keyword)) {
+    permanentRedirect(`/fabric/${city}/${resolveCanonicalKeywordSlug(keyword)}`);
+  }
+
   const fullSlug = `${city}-${keyword}`;
   const pageData = getLocationPageBySlug(fullSlug);
 
   if (!pageData) {
-    const kw = KEYWORDS.find(k => k.slug === keyword);
-    if (kw) {
-      permanentRedirect(`/fabric/national/interior/${keyword}`);
-    } else {
-      permanentRedirect("/locations");
-    }
+    permanentRedirect("/locations");
   }
 
   const path = `/fabric/${city}/${keyword}`;
@@ -182,7 +196,7 @@ export default async function FabricLandingPage({
 
   const neighborCities = pageDef.neighbors
     .map(name => CITIES.find(c => c.city.toLowerCase() === name.toLowerCase()))
-    .filter((c): c is NonNullable<typeof c> => !!c);
+    .filter((c): c is NonNullable<typeof c> => !!c && isCoreCity(toSlug(c.city)));
 
   const displayH1 = optimization?.h1 || `Looking for ${displayKeyword.toLowerCase()} in ${displayCity}?`;
 

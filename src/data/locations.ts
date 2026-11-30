@@ -27,6 +27,7 @@ export const CITIES: Array<{
   audienceVariant: "interior" | "fashion" | "judaica" | "interior";
 }> = [
     // Miami-Dade
+    { city: "Miami", county: "Miami-Dade County", neighbors: ["Coral Gables", "Brickell", "Miami Design District"], character: "luxury waterfront residences, hospitality suites, and flagship interior design studios", audienceVariant: "interior" },
     { city: "Coral Gables", county: "Miami-Dade County", neighbors: ["Coconut Grove", "Brickell", "South Miami"], character: "Mediterranean revival estates and luxury residential commissions", audienceVariant: "interior" },
     { city: "Miami Beach", county: "Miami-Dade County", neighbors: ["South Beach", "Mid-Beach", "Surfside"], character: "coastal modernism and high-design hospitality interiors", audienceVariant: "interior" },
     { city: "Coconut Grove", county: "Miami-Dade County", neighbors: ["Coral Gables", "South Miami", "Brickell"], character: "historic homes, canopy streets, and handmade design sensibility", audienceVariant: "interior" },
@@ -4024,8 +4025,92 @@ export const KEYWORDS: Array<{
       `Our 72-inch computerized Dobby loom in Coral Springs weaves 100% North American cotton interior design yardage at 24-shaft complexity — intricate, exclusive patterns that mass-market suppliers cannot replicate. Every yard is woven by hand, inspected by hand, and shipped directly to your studio or your client's address in ${city}${neighbors.length ? ', ' + neighbors[0] : ''}, or anywhere in ${state === 'FL' ? 'South Florida' : 'the state'}.`,
     closingTemplate: (city, neighbors, county, state) =>
       `Serving ${city}${neighbors.length ? ', ' + neighbors.join(", ") : ""}, and the broader ${county} design community. ${state === 'FL' ? 'We bring the sample book to you.' : 'Consultations available online and samples shipped directly.'}`
+  },
+  {
+    keyword: "Bespoke Cotton Fabric",
+    keywordShort: "bespoke cotton fabric",
+    slug: "bespoke-cotton-fabric",
+    p1Template: (city, character, audience, state) =>
+      `${audience} in ${city} specify natural fibers for clients whose spaces reflect ${character}. Leslie's Weaving Studio weaves bespoke 100% North American cotton fabric using Maurice Brassard & Fils yarns in 77 colorways—zero synthetic blends, woven to order for residential and hospitality interiors.`,
+    p2Template: (city, neighbors, state) =>
+      `Woven on our 72-inch computerized Dobby loom in Coral Springs with 24-shaft structural complexity, our bespoke cotton yardage delivers seamless extra-wide panels and heirloom texture you cannot source from mass-market mills. We ship swatches and finished yardage directly to studios in ${city}${neighbors.length ? ', ' + neighbors[0] : ''}, and across ${state === 'FL' ? 'South Florida' : 'the country'}.`,
+    closingTemplate: (city, neighbors, county, state) =>
+      `Serving ${city}${neighbors.length ? ', ' + neighbors.join(", ") : ""}, and the broader ${county} design community. ${state === 'FL' ? 'We bring the sample book to you.' : 'Consultations available online and samples shipped directly.'}`
+  },
+  {
+    keyword: "Interior Design Fabric",
+    keywordShort: "interior design fabric",
+    slug: "interior-design-fabric",
+    p1Template: (city, character, audience, state) =>
+      `${audience} in ${city} rely on exclusive textiles to distinguish projects defined by ${character}. When showroom lines feel overused or overseas mill lead times stall an installation, Leslie's Weaving Studio weaves custom trade-only interior design fabric right here in South Florida.`,
+    p2Template: (city, neighbors, state) =>
+      `With 72-inch seamless width, 24-shaft computerized Dobby precision, and 100% cotton construction across 77 colorways, we partner directly with designers in ${city}${neighbors.length ? ', ' + neighbors[0] : ''} to weave small-batch and full-room yardage in days rather than months.`,
+    closingTemplate: (city, neighbors, county, state) =>
+      `Serving ${city}${neighbors.length ? ', ' + neighbors.join(", ") : ""}, and the broader ${county} design community. ${state === 'FL' ? 'We bring the sample book to you.' : 'Consultations available online and samples shipped directly.'}`
   }
 ];
+
+// ─── Curated Core SEO Scope (Phase 1 Recovery) ───────────────────────────────
+// Focused on 12 high-value markets × 5 commercial keywords = 60 indexable pages.
+export const CORE_CITY_SLUGS = [
+  "miami",
+  "coral-gables",
+  "miami-beach",
+  "miami-design-district",
+  "fort-lauderdale",
+  "coral-springs",
+  "boca-raton",
+  "palm-beach",
+  "new-york",
+  "los-angeles",
+  "dallas",
+  "atlanta",
+] as const;
+
+export const CORE_KEYWORD_SLUGS = [
+  "custom-upholstery-fabric",
+  "custom-drapery-fabric",
+  "bespoke-cotton-fabric",
+  "interior-design-fabric",
+  "custom-woven-fabric",
+] as const;
+
+export const CORE_CITY_SET = new Set<string>(CORE_CITY_SLUGS);
+export const CORE_KEYWORD_SET = new Set<string>(CORE_KEYWORD_SLUGS);
+
+export function toSlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+export function isCoreCity(citySlug: string): boolean {
+  return CORE_CITY_SET.has(citySlug);
+}
+
+export function isCorePage(citySlug: string, keywordSlug: string): boolean {
+  return CORE_CITY_SET.has(citySlug) && CORE_KEYWORD_SET.has(keywordSlug);
+}
+
+/**
+ * Maps legacy thin synonym keyword slugs to one of the 5 canonical core keywords
+ * so 301 redirects consolidate link equity cleanly in a single hop.
+ */
+export function resolveCanonicalKeywordSlug(keywordSlug: string): string {
+  if (CORE_KEYWORD_SET.has(keywordSlug)) return keywordSlug;
+  const s = keywordSlug.toLowerCase();
+  if (/(upholstery|furniture|slipcover|cushion)/.test(s)) return "custom-upholstery-fabric";
+  if (/(drapery|curtain|wall-covering|tapestry)/.test(s)) return "custom-drapery-fabric";
+  if (/(cotton|bedding|soft-goods)/.test(s)) return "bespoke-cotton-fabric";
+  if (/(interior|design|hospitality|hotel|trade|studio)/.test(s)) return "interior-design-fabric";
+  return "custom-woven-fabric";
+}
+
+export function getCoreCities() {
+  return CITIES.filter((c) => CORE_CITY_SET.has(toSlug(c.city)));
+}
+
+export function getCoreKeywords() {
+  return KEYWORDS.filter((k) => CORE_KEYWORD_SET.has(k.slug));
+}
 
 // ─── Audience label helper ───────────────────────────────────────────────────
 export function audienceLabel(variant: string): string {

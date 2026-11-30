@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { Client } from "pg";
-import { CITIES } from "@/data/locations";
+import { getCoreCities, toSlug } from "@/data/locations";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600; // Cache/revalidate every hour
@@ -13,15 +13,15 @@ export async function generateSitemaps() {
   });
   await client.connect();
   const countRes = await client.query(
-    "SELECT COUNT(*) as count FROM page_indexing WHERE is_active = 1 AND slug_category IN ('location', 'fabric')"
+    "SELECT COUNT(*) as count FROM page_indexing WHERE is_active = 1 AND slug_category = 'fabric'"
   );
   await client.end();
 
   const dbCount = parseInt(countRes.rows[0].count, 10);
-  const staticCount = 5 + CITIES.length;
+  const staticCount = 5 + getCoreCities().length;
   const totalCount = staticCount + dbCount;
 
-  const numChunks = Math.ceil(totalCount / CHUNK_SIZE);
+  const numChunks = Math.max(1, Math.ceil(totalCount / CHUNK_SIZE));
   const sitemaps = [];
   for (let i = 0; i < numChunks; i++) {
     sitemaps.push({ id: i });
@@ -31,15 +31,15 @@ export async function generateSitemaps() {
 
 export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap> {
   const rawId = props ? props.id : undefined;
-  const resolvedId = rawId && typeof rawId === 'object' && typeof rawId.then === 'function'
-    ? await rawId
-    : rawId;
-  
+  const resolvedId =
+    rawId && typeof rawId === "object" && typeof rawId.then === "function"
+      ? await rawId
+      : rawId;
+
   let sitemapId = parseInt(String(resolvedId), 10);
   if (isNaN(sitemapId)) {
     sitemapId = 0;
   }
-  console.log("Next.js sitemap dynamic chunk ID parsed as:", sitemapId);
 
   const startOffset = sitemapId * CHUNK_SIZE;
   const endOffset = startOffset + CHUNK_SIZE;
@@ -47,7 +47,7 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
   const now = new Date();
   const baseUrl = "https://www.lesliesweavingstudio.com";
 
-  // Construct all static entries
+  // Construct core static entries
   const staticEntries: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/`,
@@ -81,9 +81,9 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
     },
   ];
 
-  // Add all city index pages to sitemap
-  for (const city of CITIES) {
-    const citySlug = city.city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  // Add only the 12 core city hub pages
+  for (const city of getCoreCities()) {
+    const citySlug = toSlug(city.city);
     staticEntries.push({
       url: `${baseUrl}/locations/by-city/${citySlug}`,
       lastModified: now,
@@ -94,13 +94,10 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
 
   const entries: MetadataRoute.Sitemap = [];
 
-  // Add static entries if they fall within the current chunk window
   if (startOffset < staticEntries.length) {
-    const staticSlice = staticEntries.slice(startOffset, endOffset);
-    entries.push(...staticSlice);
+    entries.push(...staticEntries.slice(startOffset, endOffset));
   }
 
-  // Calculate DB query limit and offset
   const dbOffset = Math.max(0, startOffset - staticEntries.length);
   const dbLimit = CHUNK_SIZE - entries.length;
 
@@ -108,10 +105,10 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
     const client = new Client({
       connectionString: process.env.DATABASE_URL,
     });
-    
+
     await client.connect();
     const res = await client.query(
-      "SELECT url, updated_at FROM page_indexing WHERE is_active = 1 AND slug_category IN ('location', 'fabric') ORDER BY id ASC LIMIT $1 OFFSET $2",
+      "SELECT url, updated_at FROM page_indexing WHERE is_active = 1 AND slug_category = 'fabric' ORDER BY id ASC LIMIT $1 OFFSET $2",
       [dbLimit, dbOffset]
     );
     await client.end();
