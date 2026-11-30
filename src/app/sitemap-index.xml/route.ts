@@ -1,5 +1,6 @@
 import { Client } from "pg";
 import { getCoreCities } from "@/data/locations";
+import { PILLAR_PAGES } from "@/data/pillars";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600; // Cache/revalidate every hour
@@ -17,7 +18,7 @@ export async function GET() {
   await client.end();
 
   const dbCount = parseInt(countRes.rows[0].count, 10);
-  const staticCount = 5 + getCoreCities().length;
+  const staticCount = 5 + PILLAR_PAGES.length + getCoreCities().length;
   const totalCount = staticCount + dbCount;
 
   const numChunks = Math.max(1, Math.ceil(totalCount / CHUNK_SIZE));

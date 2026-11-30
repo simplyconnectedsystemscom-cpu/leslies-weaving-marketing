@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { Client } from "pg";
 import { getCoreCities, toSlug } from "@/data/locations";
+import { PILLAR_PAGES } from "@/data/pillars";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600; // Cache/revalidate every hour
@@ -18,7 +19,7 @@ export async function generateSitemaps() {
   await client.end();
 
   const dbCount = parseInt(countRes.rows[0].count, 10);
-  const staticCount = 5 + getCoreCities().length;
+  const staticCount = 5 + PILLAR_PAGES.length + getCoreCities().length;
   const totalCount = staticCount + dbCount;
 
   const numChunks = Math.max(1, Math.ceil(totalCount / CHUNK_SIZE));
@@ -80,6 +81,16 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
       priority: 0.7,
     },
   ];
+
+  // Add the 5 high-intent B2B trade pillar pages
+  for (const pillar of PILLAR_PAGES) {
+    staticEntries.push({
+      url: `${baseUrl}/fabric/${pillar.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    });
+  }
 
   // Add only the 12 core city hub pages
   for (const city of getCoreCities()) {
