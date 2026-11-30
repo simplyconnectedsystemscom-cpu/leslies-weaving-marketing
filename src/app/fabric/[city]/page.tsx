@@ -212,14 +212,14 @@ export default async function FabricPillarPage({
               Request Trade Swatches
             </a>
             <a
-              href="/visualizer"
+              href="/studio"
               className="px-6 py-3 text-sm font-semibold rounded-sm border transition-colors hover:bg-white/10"
               style={{
                 borderColor: "oklch(0.92 0.01 75 / 0.35)",
                 color: "white",
               }}
             >
-              Launch 3D Fabric Visualizer
+              Launch 3D Studio
             </a>
           </div>
         </div>

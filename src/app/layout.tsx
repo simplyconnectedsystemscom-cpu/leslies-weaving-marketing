@@ -136,8 +136,8 @@ export default function LesliesWeavingLayout({
               <a href="/drafts" className="nav-link">
                 Drafts
               </a>
-              <a href="/visualizer" className="nav-link">
-                3D Visualizer
+              <a href="/studio" className="nav-link">
+                3D Studio
               </a>
               <Link href="/locations" className="nav-link">
                 Locations
@@ -227,8 +227,8 @@ export default function LesliesWeavingLayout({
                   </a>
                 </li>
                 <li>
-                  <a href="/visualizer" className="hover:text-white transition-colors">
-                    3D Fabric Visualizer
+                  <a href="/studio" className="hover:text-white transition-colors">
+                    3D Fabric Studio
                   </a>
                 </li>
                 <li>

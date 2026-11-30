@@ -63,7 +63,7 @@ export default async function sitemap(props: any): Promise<MetadataRoute.Sitemap
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/visualizer`,
+      url: `${baseUrl}/studio`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.9,
